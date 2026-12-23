@@ -12,3 +12,8 @@ def test_subtotal():
 def test_total_applies_coupon():
     assert pricing.total(order("WELCOME10")) == 9000
     assert pricing.total(order("SUMMER25")) == 7500
+
+
+def test_total_no_coupon():
+    assert pricing.total(order(None)) == 10000
+
