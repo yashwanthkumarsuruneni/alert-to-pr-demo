@@ -1,0 +1,41 @@
+# Set the image before applying, for example:
+#   sed "s#IMAGE#<registry>/orders-api:<tag>#" deploy/orders-api.yaml | kubectl apply -n <namespace> -f -
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-api
+  labels: {app: orders-api}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: orders-api}
+  template:
+    metadata:
+      labels: {app: orders-api}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: orders-api
+          image: IMAGE
+          ports: [{containerPort: 8080}]
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8080}
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-api
+spec:
+  selector: {app: orders-api}
+  ports: [{port: 80, targetPort: 8080}]
