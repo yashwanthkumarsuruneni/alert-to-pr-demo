@@ -21,6 +21,8 @@ def route(path):
     """Returns (status, body) for a GET request."""
     if path == "/healthz":
         return 200, {"status": "ok"}
+    if path == "/orders":
+        return 200, {"orders": sorted(store.ORDERS.keys())}
     match = TOTAL_PATH.fullmatch(path)
     if not match:
         return 404, {"error": "not found"}
