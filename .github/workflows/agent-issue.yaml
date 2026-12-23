@@ -1,0 +1,32 @@
+# Sends an issue to the coding agent when the repo owner adds the "agent" label.
+name: send issue to agent
+on:
+  issues:
+    types: [labeled]
+permissions:
+  id-token: write # proves this workflow's identity to Google Cloud; no key is stored
+jobs:
+  send:
+    # Strangers can open issues, but only the owner can start a run.
+    if: github.event.label.name == 'agent' && github.event.issue.state == 'open' && github.actor_id == github.repository_owner_id
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - id: auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ secrets.GCP_IDENTITY_PROVIDER }}
+          create_credentials_file: false
+      - name: Publish to Pub/Sub
+        env:
+          TOKEN: ${{ steps.auth.outputs.auth_token }}
+          TOPIC: ${{ secrets.GCP_ISSUES_TOPIC }}
+        run: |
+          # Issue text is untrusted: jq reads it from the event file, so the shell never sees it.
+          jq --arg run "$GITHUB_RUN_ID" '{
+            key: "\(.issue.number)-\($run)", repo: .repository.full_name,
+            number: .issue.number, title: .issue.title, body: (.issue.body // "")[:16000]
+          } | {messages: [{data: (tojson | @base64)}]}' "$GITHUB_EVENT_PATH" > message.json
+          curl -sS --fail-with-body -o /dev/null -X POST "https://pubsub.googleapis.com/v1/$TOPIC:publish" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @message.json
+          echo "sent"
