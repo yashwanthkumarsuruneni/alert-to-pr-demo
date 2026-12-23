@@ -5,6 +5,14 @@ def test_health():
     assert route("/healthz") == (200, {"status": "ok"})
 
 
+def test_get_orders():
+    assert route("/orders") == (200, {"orders": ["1001", "1002", "1003"]})
+
+
+def test_get_coupons():
+    assert route("/coupons") == (200, {"coupons": ["SUMMER25", "WELCOME10"]})
+
+
 def test_order_total():
     assert route("/orders/1001/total") == (200, {"order": "1001", "total": 4500})
 
