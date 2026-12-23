@@ -28,7 +28,11 @@ def route(path):
     order = store.ORDERS.get(order_id)
     if order is None:
         return 404, {"error": "order not found"}
-    return 200, {"order": order_id, "total": pricing.total(order)}
+    try:
+        total_amount = pricing.total(order)
+    except pricing.UnknownCouponError:
+        return 422, {"error": "unknown coupon"}
+    return 200, {"order": order_id, "total": total_amount}
 
 
 class Handler(BaseHTTPRequestHandler):
