@@ -9,5 +9,5 @@ def subtotal(order):
 
 def total(order):
     amount = subtotal(order)
-    discount = COUPONS[order["coupon"]]
+    discount = COUPONS.get(order.get("coupon"), 0)
     return amount - amount * discount // 100
